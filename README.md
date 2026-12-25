@@ -6,9 +6,13 @@ Ses bilgisayarında işlenir, hiçbir yere gönderilmez.
 
 ## Kurulum
 
-1. [Python 3.12](https://www.python.org/downloads/) kur (3.13 ve 3.14 de olur).
-2. Bu repoyu indir: **Code → Download ZIP**, sonra zip'i klasöre çıkar.
-3. `BASLAT.bat`'a çift tıkla. İlk açılışta gerekli paketleri ve yaklaşık 40 MB'lık ses modellerini indirir.
+1. Bu repoyu indir: **Code → Download ZIP**, sonra zip'i bir klasöre çıkar.
+2. **`ILK-BUNU-CALISTIR.bat`**'a çift tıkla. Python yoksa onu da kendisi indirir, sonra paketleri ve ses modellerini kurar.
+3. Bundan sonra botu hep **`BASLAT.bat`** ile aç.
+
+Windows "bilgisayarınızı korudu" derse **Ek bilgi → Yine de çalıştır**'a bas.
+
+İndirilen Python yalnızca bu bota aittir, sistemindeki Python'a dokunmaz. Botu silmek istersen bu klasörle birlikte kullanıcı klasöründeki `.klip-botu` ve `.klip-botu-python` klasörlerini sil.
 
 ## OBS ayarları (OBS 28 ve üstü)
 

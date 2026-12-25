@@ -7,6 +7,6 @@ rem Bot guncellenince paket listesi degistiyse kurulum yeniden calisir.
 fc /b "%~dp0gereksinimler.txt" "%USERPROFILE%\.klip-botu\gereksinimler.txt" >nul 2>nul || goto kur
 goto ac
 :kur
-call "%~dp0KUR.bat" || exit /b 1
+call "%~dp0ILK-BUNU-CALISTIR.bat" sessiz || exit /b 1
 :ac
 start "" "%USERPROFILE%\.klip-botu\Scripts\pythonw.exe" "%~dp0gui.py"
