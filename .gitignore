@@ -1,0 +1,7 @@
+# Şifre burada durur, repoya girmez
+ayarlar.ini
+klipler.jsonl
+gunluk.txt
+modeller/
+__pycache__/
+.venv/
