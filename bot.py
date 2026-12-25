@@ -37,11 +37,11 @@ CIFTLER = {("bunu", "klip"), ("chat", "klip")} | {("klip", al) for al in AL}
 class Algilayici:
     """Ses bloklarını alır; klip alınması gereken anda sebebini döndürür."""
 
-    def __init__(self, ayar):
+    def __init__(self, ayar, gulme=True, model=None):
         from ai_edge_litert.interpreter import Interpreter
         import vosk
 
-        self.gulme_acik = ayar.getboolean("gulunce_klip_al")
+        self.gulme_acik = gulme and ayar.getboolean("gulunce_klip_al")
         self.esik = ayar.getfloat("gulme_esigi")
         self.bekleme = ayar.getfloat("gulme_sonrasi_bekleme")
         self.ara = ayar.getfloat("klipler_arasi_sure")
@@ -55,8 +55,8 @@ class Algilayici:
         import json
         self.json = json
         vosk.SetLogLevel(-1)
-        model = vosk.Model(str(KLASOR / "modeller" / "vosk-model-small-tr-0.3"))
-        self.vosk = vosk.KaldiRecognizer(model, HIZ, json.dumps(KOMUTLAR + BENZERLER, ensure_ascii=False))
+        self.model = model or vosk.Model(str(KLASOR / "modeller" / "vosk-model-small-tr-0.3"))
+        self.vosk = vosk.KaldiRecognizer(self.model, HIZ, json.dumps(KOMUTLAR + BENZERLER, ensure_ascii=False))
         self.vosk.SetWords(True)
 
         self.tampon = np.zeros(PENCERE, dtype=np.float32)
@@ -229,6 +229,27 @@ def mikrofon_bloklari(ad, dur):
             sd._initialize()
 
 
+def masaustu_bloklari(dur, hoparlor=None):
+    """Hoparlöre/kulaklığa giden sesi verir. Windows'ta varsayılan çıkış değişirse onu izler."""
+    import soundcard
+    while not dur.is_set():
+        try:
+            h = hoparlor or soundcard.default_speaker()
+            kaynak = soundcard.get_microphone(h.id, include_loopback=True)
+            with kaynak.recorder(samplerate=HIZ, channels=1, blocksize=BLOK) as k:
+                print(f"Masaüstü sesi dinleniyor: {h.name}")
+                sayi = 0
+                while not dur.is_set():
+                    ses = k.record(numframes=BLOK)[:, 0]
+                    yield (np.clip(ses, -1, 1) * 32767).astype(np.int16)
+                    sayi += 1
+                    if sayi % 20 == 0 and not hoparlor and soundcard.default_speaker().id != h.id:
+                        break
+        except Exception as e:   # soundcard, aygıt kopunca düz RuntimeError verebiliyor
+            print(f"Masaüstü sesi alınamadı: {e or type(e).__name__}. 5 sn sonra tekrar denenecek.")
+            dur.wait(5)
+
+
 def dosya_bloklari(yol):
     with wave.open(yol) as w:
         if (w.getframerate(), w.getnchannels(), w.getsampwidth()) != (HIZ, 1, 2):
@@ -263,13 +284,39 @@ def ayar_oku():
 
 
 def dinle(cfg, dur, klip_al):
-    """Mikrofonu dinler, komut duyunca klip_al(sebep) çağırır. dur set edilince biter."""
-    algilayici = Algilayici(cfg["bot"])
-    for blok in mikrofon_bloklari(cfg["bot"]["mikrofon"], dur):
-        sebep = algilayici.isle(blok)
-        if sebep:
+    """Mikrofonu (açıksa masaüstünü de) dinler, komut duyunca klip_al(sebep) çağırır. dur set edilince biter."""
+    kilit = threading.Lock()
+    son = {"kaynak": None, "an": -1e9}
+
+    def isle(algilayici, bloklar, kaynak):
+        for blok in bloklar:
+            sebep = algilayici.isle(blok)
+            if not sebep:
+                continue
+            with kilit:   # aynı sesi iki kaynak da duyarsa tek klip yeter
+                tekrar = son["kaynak"] not in (None, kaynak) and time.monotonic() - son["an"] < 5
+                if not tekrar:
+                    son.update(kaynak=kaynak, an=time.monotonic())
+            if tekrar:
+                print("Komut duyuldu, az önceki klip bunu da kapsıyor.")
+                continue
+            if kaynak == "masaüstü":
+                sebep += " (masaüstü)"
             print(f"Klip alınıyor ({sebep})")
             klip_al(sebep)
+
+    def masaustu():
+        try:
+            isle(ikinci, masaustu_bloklari(dur), "masaüstü")
+        except Exception as e:
+            print(f"Masaüstü sesi dinlenemiyor: {e or type(e).__name__}")
+
+    ilk = Algilayici(cfg["bot"])
+    if cfg["bot"].getboolean("masaustu_dinle", fallback=False):
+        # Gülme yalnızca mikrofondan sayılır; oyun ve videolardaki gülmeler klip aldırmasın.
+        ikinci = Algilayici(cfg["bot"], gulme=False, model=ilk.model)
+        threading.Thread(target=masaustu, daemon=True).start()
+    isle(ilk, mikrofon_bloklari(cfg["bot"]["mikrofon"], dur), "mikrofon")
 
 
 def main():

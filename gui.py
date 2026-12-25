@@ -293,7 +293,7 @@ class Pencere:
         r, px, obs, ayar = self.r, self.px, self.cfg["obs"], self.cfg["bot"]
         self.ayarlar = tk.Frame(self.kok, bg=r["zemin"])
         self.sifre, self.adres, self.port, self.mikrofon = (tk.StringVar() for _ in range(4))
-        self.ses, self.gulme = tk.BooleanVar(), tk.BooleanVar()
+        self.ses, self.gulme, self.masaustu = (tk.BooleanVar() for _ in range(3))
 
         ust = tk.Frame(self.ayarlar, bg=r["zemin"])
         ust.pack(fill="x", padx=px(24), pady=(px(20), px(18)))
@@ -305,13 +305,14 @@ class Pencere:
         self.sifre_giris = self._giris(k, 0, "Şifre", self.sifre, gizli=True)
         self._giris(k, 1, "Adres", self.adres)
         self._giris(k, 2, "Port", self.port)
-        k = self._kart("Ses", 3)
+        k = self._kart("Ses", 4)
         self._etiket(k, 0, "Mikrofon")
         self.m_yazi = tk.Label(k, font=self.yazi(14), fg=r["soluk"], bg=r["kart"], anchor="e")
         self._tiklanir(self.m_yazi, self._mikrofon_sec)
         k.create_window(px(self.GEN - 40 - 16), px(24), window=self.m_yazi, anchor="e")
-        self._anahtar(k, 1, "Klip alınca ses çal", self.ses)
-        self._anahtar(k, 2, "Gülünce de klip al", self.gulme)
+        self._anahtar(k, 1, "Masaüstü sesini de dinle", self.masaustu)
+        self._anahtar(k, 2, "Klip alınca ses çal", self.ses)
+        self._anahtar(k, 3, "Gülünce de klip al", self.gulme)
         self.ayar_uyari = tk.Label(self.ayarlar, font=self.yazi(13), fg=r["soluk"], bg=r["zemin"], wraplength=px(320),
                                    justify="left")
         self.ayar_uyari.pack(anchor="w", padx=px(28))
@@ -385,6 +386,7 @@ class Pencere:
         self.port.set(obs["port"])
         self._mikrofon_yaz(ayar["mikrofon"] or VARSAYILAN)
         self.ses.set(ayar.getboolean("klip_sesi", fallback=True))
+        self.masaustu.set(ayar.getboolean("masaustu_dinle", fallback=False))
         self.gulme.set(ayar.getboolean("gulunce_klip_al"))
         self.sifre_giris.configure(show="•")
         self.ayar_uyari.configure(text="Şifre OBS'te: Araçlar, WebSocket Sunucu Ayarları.", fg=self.r["soluk"])
@@ -398,7 +400,8 @@ class Pencere:
         mikrofon = self.mikrofon.get()
         ayar_yaz({"sifre": self.sifre.get().strip(), "adres": self.adres.get().strip() or "localhost",
                   "port": self.port.get().strip(), "mikrofon": "" if mikrofon == VARSAYILAN else mikrofon,
-                  "klip_sesi": int(self.ses.get()), "gulunce_klip_al": int(self.gulme.get())})
+                  "klip_sesi": int(self.ses.get()), "gulunce_klip_al": int(self.gulme.get()),
+                  "masaustu_dinle": int(self.masaustu.get())})
         self.cfg = bot.ayar_oku()
         self._goster(self.ana)
         self.kok.focus_set()
@@ -437,7 +440,8 @@ class Pencere:
     def _kuyrugu_isle(self):
         while not self.kuyruk.empty():
             tur, veri = self.kuyruk.get()
-            if tur == "log" and veri.startswith(("KLİP ALINAMADI", "Kaydet komutu", "Mikrofon", "Bot durdu")):
+            if tur == "log" and veri.startswith(("KLİP ALINAMADI", "Kaydet komutu", "Mikrofon", "Masaüstü sesi alınamadı",
+                                                    "Masaüstü sesi dinlenemiyor", "Bot durdu")):
                 self._bildir(veri.replace("KLİP ALINAMADI", "Klip alınamadı"), hata=True)
             elif tur == "obs":
                 self.obs_son = veri

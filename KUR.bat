@@ -15,6 +15,7 @@ goto hata
 :paketler
 "%ORTAM%\Scripts\python.exe" -m pip install --disable-pip-version-check --only-binary=:all: -r "%~dp0gereksinimler.txt" || goto hata
 "%ORTAM%\Scripts\python.exe" "%~dp0model_indir.py" || goto hata
+copy /y "%~dp0gereksinimler.txt" "%ORTAM%\gereksinimler.txt" >nul
 echo Kurulum tamam.
 exit /b 0
 :hata

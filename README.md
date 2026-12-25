@@ -26,6 +26,7 @@ Listede bir klibe tıklayınca oynar, sağındaki klasör simgesi dosyanın yeri
 
 ## Bilinmesi gerekenler
 
+- **Masaüstü sesini de dinle** açıksa Discord'daki arkadaşının söylediği komut da klip aldırır. Videolar, oyunlar ve sesli bağış mesajları da aldırabilir. Gülme yalnızca mikrofondan sayılır.
 - Klip sesi yayına da gidebilir. İstemiyorsan ayarlardan kapat.
 - OBS şifresi yalnızca bilgisayarındaki `ayarlar.ini` dosyasında, düz metin olarak durur. Bu dosyayı paylaşma; `.gitignore` sayesinde repoya girmez.
 - Yanlışlıkla klip alıyorsa `ayarlar.ini` içindeki `komut_guveni` ve `gulme_esigi` değerlerini yükselt.
